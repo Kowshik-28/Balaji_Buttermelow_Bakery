@@ -3,13 +3,18 @@ os.environ["ADMIN_USERNAME"] = "owner"
 os.environ["ADMIN_PASSWORD"] = "Sweety@1234"
 os.environ["SESSION_SECRET"] = "test-session-secret"
 
+import pytest
 from app import app
 import database
 from fastapi.testclient import TestClient
 
 
-def setup_module():
-    database.DATABASE_PATH.unlink(missing_ok=True)
+@pytest.fixture(scope="module", autouse=True)
+def isolated_bakery(tmp_path_factory):
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(database, "DATABASE_PATH", tmp_path_factory.mktemp("bakery") / "orders.db")
+        patch.setattr("app.send_order_notifications", lambda *args: None)
+        yield
 
 
 def test_customer_order_and_returning_customer_tracking():
@@ -141,3 +146,41 @@ def test_menu_item_update_and_delete():
             deleted = db.execute("SELECT * FROM menu_items WHERE id = ?", (item_id,)).fetchone()
             assert deleted is None
 
+
+@pytest.mark.parametrize("path", ["/", "/menu", "/cart", "/contact"])
+def test_customer_pages(path):
+    with TestClient(app) as client:
+        response = client.get(path)
+        assert response.status_code == 200
+        assert "/static/css/storefront.css" in response.text
+        assert 'href="/cart"' in response.text
+        assert 'href="/contact#custom-cakes"' in response.text
+        assert 'href="/menu?saved=1"' in response.text
+
+
+def test_storefront_uses_current_menu_and_availability(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "DATABASE_PATH", tmp_path / "catalogue.db")
+    with TestClient(app) as client:
+        with database.get_db() as db:
+            db.execute("UPDATE menu_items SET is_available = 0")
+            db.execute(
+                "UPDATE menu_items SET name = ?, image_path = ?, price_paise = 32550, "
+                "is_available = 1 WHERE id = 1",
+                ("Berry & cream", "uploads/berry.jpg"),
+            )
+            db.execute("UPDATE menu_items SET image_path = NULL WHERE id = 2")
+
+        home = client.get("/").text
+        assert 'src="/uploads/berry.jpg"' in home
+        assert "Berry &amp; cream" in home
+        assert "₹325.50" in home
+        assert home.count("data-item=") == 1
+        assert "Sold out" not in home
+
+        menu = client.get("/menu").text
+        assert 'src="/static/logo.jpg"' in menu
+        assert 'id="search"' in menu
+        assert "Sold out" in menu
+        assert menu.count("data-item=") == 1
+        assert menu.count("data-save=") == len(database.SEED_MENU)
+        assert menu.count("data-category=") == 1 + len({row[1] for row in database.SEED_MENU})

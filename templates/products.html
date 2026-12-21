@@ -1,0 +1,33 @@
+{% from 'icons.html' import icon %}
+{% macro products(items, featured=false) %}
+<div class="product-grid">
+  {% for item in items %}
+  {% set path = item.image_path or 'logo.jpg' %}
+  {% set image = '/' + path if path.startswith('uploads/') else '/static/' + path %}
+  <article class="product-card" data-product-category="{{ item.category }}">
+    <div class="product-photo">
+      <img src="{{ image }}" alt="{{ item.name }}" loading="lazy" width="400" height="360">
+      <button class="save" type="button" data-save="{{ item.id }}" aria-label="Favourite {{ item.name }}" aria-pressed="false">
+        {{ icon('heart') }}
+      </button>
+      {% if not item.is_available %}<span class="sold-out">Sold out</span>{% endif %}
+    </div>
+    <div class="product-body">
+      <h{{ 3 if featured else 2 }}>{{ item.name }}</h{{ 3 if featured else 2 }}>
+      <p>{{ item.description }}</p>
+    </div>
+    <div class="product-action">
+      <strong>{{ item.price_paise|money }}</strong>
+      {% if item.is_available %}
+      <button class="button small add-to-cart" type="button" aria-label="Add {{ item.name }} to cart"
+        data-item='{{ {"id": item.id, "name": item.name, "price_paise": item.price_paise, "image_path": item.image_path}|tojson }}'>
+        {{ icon('plus') }} Add to cart
+      </button>
+      {% else %}
+      <span>Unavailable</span>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endmacro %}

@@ -1,27 +1,53 @@
 {% extends "base.html" %}
-{% block title %}Contact | Buttermelow{% endblock %}
+{% block title %}Contact & custom cakes | Buttermelow{% endblock %}
 {% block content %}
-<section class="page-intro">
-  <p class="eyebrow">Let’s make something special</p>
-  <h1>Contact us</h1>
-  <p>For custom celebration cakes, large orders, or ingredient questions, reach us directly.</p>
-</section>
-<section class="contact-layout">
-  <div class="contact-block">
-    <span>Call or WhatsApp</span>
-    <a href="tel:+918125940747">+91 81259 40747</a>
-    <a class="button primary" href="https://wa.me/918125940747">Open WhatsApp</a>
-  </div>
-  <div class="contact-block">
-    <span>Email</span>
-    <a href="mailto:kancharlakowshik28@gmail.com">kancharlakowshik28@gmail.com</a>
-    <p>Please include the date, serving size, preferred flavor, and any reference image.</p>
-  </div>
-  <div class="contact-block">
-    <span>Ordering hours</span>
-    <strong>Monday to Friday: 9:00 AM–8:00 PM</strong>
-    <strong>Saturday: 9:00 AM–4:00 PM</strong>
-    <p>Advance orders are recommended.</p>
+<section class="wrap contact">
+  <h1>Get in touch{{ icon('rays') }}</h1>
+  <div class="contact-layout">
+    <div>
+      <h2>Call or WhatsApp</h2>
+      <a href="tel:+918125940747">+91 81259 40747</a>
+      <a class="text-link" href="https://wa.me/918125940747">Open WhatsApp {{ icon('arrow') }}</a>
+    </div>
+    <div>
+      <h2>Email</h2>
+      <a href="mailto:kancharlakowshik28@gmail.com">kancharlakowshik28@gmail.com</a>
+      <p>Ask about ingredients or larger orders.</p>
+    </div>
+    <div>
+      <h2>Ordering hours</h2>
+      <p>Monday to Friday, 9 am – 8 pm<br>Saturday, 9 am – 4 pm</p>
+    </div>
   </div>
 </section>
+<section class="wrap occasion" id="custom-cakes">
+  <img src="/static/img/celebration.webp" width="880" height="1100" alt="Piped cream and cherries on a custom celebration cake">
+  <div>
+    <p class="eyebrow">{{ icon('cake') }} Custom cakes</p>
+    <h2>Plan your <em>cake</em></h2>
+    <p>Start a WhatsApp conversation with the bakery. Add a reference photo in the chat if you have one. We’ll confirm the design, price and date with you.</p>
+    <form id="cake-request" action="https://wa.me/918125940747" method="get">
+      <div class="form-grid">
+        <label>Event date<input type="date" name="date" required></label>
+        <label>Servings<input type="number" min="1" name="servings" placeholder="e.g. 12" required></label>
+      </div>
+      <label>Flavour and design<textarea name="ideas" rows="2" placeholder="Chocolate, pink icing, a birthday message…" maxlength="500"></textarea></label>
+      <button class="button primary" type="submit">Continue to WhatsApp {{ icon('arrow') }}</button>
+    </form>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+  const form = document.querySelector('#cake-request');
+  const now = new Date();
+  form.elements.date.min = new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    const date = form.elements.date.valueAsDate.toLocaleDateString('en-IN', {dateStyle: 'long', timeZone: 'UTC'});
+    const message = `Hi Buttermelow! I'd like a cake for ${data.get('servings')} people on ${date}. ${data.get('ideas').trim()} Could you confirm availability and pricing?`;
+    window.location.assign(form.action + '?text=' + encodeURIComponent(message));
+  });
+</script>
 {% endblock %}
