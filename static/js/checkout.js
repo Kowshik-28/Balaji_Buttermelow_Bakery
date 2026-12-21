@@ -30,7 +30,7 @@ function renderCart() {
     const row = document.createElement("article");
     row.className = "cart-item";
     row.innerHTML = `
-      <img src="${imageUrl(item.image_path)}" alt="">
+      <img alt="">
       <div class="cart-item-copy">
         <h2></h2>
         <span>${money(item.price_paise)} each</span>
@@ -43,7 +43,9 @@ function renderCart() {
       <strong>${money(item.price_paise * item.quantity)}</strong>
       <button class="remove-button" type="button" data-action="remove" aria-label="Remove item">×</button>
     `;
+    row.querySelector("img").src = imageUrl(item.image_path);
     row.querySelector("h2").textContent = item.name;
+    row.querySelector('[data-action="increase"]').disabled = item.quantity >= 50;
     row.querySelectorAll("button").forEach((button) => {
       button.addEventListener("click", () => updateItem(item.id, button.dataset.action));
     });
@@ -61,18 +63,30 @@ function updateItem(id, action) {
   const nextCart = action === "remove" || item.quantity < 1
     ? cart.filter((entry) => entry.id !== id)
     : cart;
-  TreatsCart.writeCart(nextCart);
+  if (TreatsCart.writeCart(nextCart)) {
+    const index = nextCart.indexOf(item);
+    if (index >= 0) {
+      const row = itemsContainer.children[index];
+      const target = row.querySelector(`[data-action="${action}"]`);
+      (target.disabled ? row.querySelector('[data-action="decrease"]') : target).focus();
+    }
+  }
+}
+
+function syncDeliveryFields() {
+  const delivery = checkoutForm.elements.fulfillment_type.value === "delivery";
+  addressField.hidden = !delivery;
+  addressField.querySelectorAll("input[name^='address_']").forEach((field) => {
+    field.disabled = !delivery;
+    field.required = delivery;
+  });
 }
 
 document.querySelectorAll('input[name="fulfillment_type"]').forEach((input) => {
-  input.addEventListener("change", () => {
-    const delivery = input.value === "delivery" && input.checked;
-    addressField.hidden = !delivery;
-    addressField.querySelectorAll("input[name^='address_']").forEach((field) => {
-      field.required = delivery;
-    });
-  });
+  input.addEventListener("change", syncDeliveryFields);
 });
+window.addEventListener("pageshow", syncDeliveryFields);
+syncDeliveryFields();
 
 // Sync structured address inputs with the hidden address input
 function updateHiddenAddress() {
@@ -102,7 +116,7 @@ if (detectLocationBtn) {
     }
 
     detectLocationBtn.disabled = true;
-    detectLocationBtn.textContent = "⏳ Detecting...";
+    detectLocationBtn.textContent = "Detecting…";
 
     navigator.geolocation.getCurrentPosition(
       async (position) => {
@@ -141,13 +155,13 @@ if (detectLocationBtn) {
           alert("Could not fetch address details for your location. Please enter it manually.");
         } finally {
           detectLocationBtn.disabled = false;
-          detectLocationBtn.textContent = "📍 Detect location";
+          detectLocationBtn.textContent = "Detect location";
         }
       },
       (error) => {
         alert("Location access denied or unavailable. Please enter your address manually.");
         detectLocationBtn.disabled = false;
-        detectLocationBtn.textContent = "📍 Detect location";
+        detectLocationBtn.textContent = "Detect location";
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -158,6 +172,7 @@ checkoutForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   formError.textContent = "";
   const button = checkoutForm.querySelector('button[type="submit"]');
+  updateHiddenAddress();
   const data = new FormData(checkoutForm);
   const cart = TreatsCart.readCart();
   if (!cart.length) return renderCart();
@@ -173,7 +188,7 @@ checkoutForm.addEventListener("submit", async (event) => {
           name: data.get("name"),
           phone: data.get("phone"),
           email: data.get("email"),
-          address: data.get("address"),
+          address: data.get("fulfillment_type") === "delivery" ? data.get("address") : "",
         },
         fulfillment_type: data.get("fulfillment_type"),
         requested_time: data.get("requested_time"),
@@ -189,8 +204,7 @@ checkoutForm.addEventListener("submit", async (event) => {
     formError.textContent = error.message;
     button.disabled = false;
     button.textContent = "Place order";
-    checkoutForm.classList.add("shake");
-    setTimeout(() => checkoutForm.classList.remove("shake"), 500);
+    formError.scrollIntoView({ block: "nearest" });
   }
 });
 

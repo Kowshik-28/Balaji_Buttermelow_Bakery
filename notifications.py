@@ -1,6 +1,5 @@
 import os
 import requests
-from twilio.rest import Client
 from database import get_db, utc_now
 
 def _send_email(to: str, subject: str, body: str) -> None:
@@ -59,6 +58,8 @@ def send_order_notifications(order: dict, items: list[dict]) -> None:
     if not account_sid or not auth_token:
         print("Twilio credentials missing; skipping notifications")
         return
+
+    from twilio.rest import Client
 
     client = Client(account_sid, auth_token)
     item_summary = ", ".join(

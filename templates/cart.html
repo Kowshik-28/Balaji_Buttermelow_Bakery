@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Your Cart | Buttermelow{% endblock %}
 {% block content %}
-<section class="page-intro compact">
-  <p class="eyebrow">Review and confirm</p>
-  <h1>Your order</h1>
+<section class="wrap page-intro">
+  <h1>Your cart</h1>
 </section>
 
-<section class="checkout-layout">
+<section class="wrap checkout-layout">
   <div class="cart-panel">
     <div id="cart-items"></div>
     <div id="empty-cart" class="empty-state" hidden>
@@ -20,14 +19,14 @@
     </div>
   </div>
 
-  <form id="checkout-form" class="checkout-form">
+  <form id="checkout-form" class="checkout-form" hidden>
     <div class="form-heading">
-      <p class="eyebrow">Customer details</p>
-      <h2>Where should we confirm the order?</h2>
+      <p class="eyebrow">Checkout</p>
+      <h2>Your details</h2>
     </div>
     <div class="form-grid">
       <label>Full name<input name="name" autocomplete="name" required></label>
-      <label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="+91 81259 40747"
+      <label>Phone number<input name="phone" type="tel" autocomplete="tel" placeholder="10-digit number"
           required></label>
       <label>Email, optional<input name="email" type="email" autocomplete="email"></label>
       <label>Preferred date and time<input name="requested_time" type="datetime-local"></label>
@@ -40,20 +39,20 @@
     <div id="address-field" class="address-container" hidden>
       <div class="address-header">
         <h3>Delivery details</h3>
-        <button type="button" id="detect-location-btn" class="button small secondary" style="margin: 0;">
-          📍 Detect location
+        <button type="button" id="detect-location-btn" class="button small secondary">
+          Detect location
         </button>
       </div>
       <div class="address-fields-grid">
-        <label>Flat / House / Building<input name="address_flat" placeholder="e.g. Flat 101, Sweet Villa"></label>
-        <label>Street / Area / Locality<input name="address_street" placeholder="e.g. Baker's Lane"></label>
-        <label>Pincode<input name="address_pincode" type="number" placeholder="e.g. 560001"></label>
-        <label>City<input name="address_city" placeholder="e.g. Bangalore"></label>
+        <label>Flat / House / Building<input disabled name="address_flat" placeholder="e.g. Flat 101, Sweet Villa"></label>
+        <label>Street / Area / Locality<input disabled name="address_street" placeholder="e.g. Baker's Lane"></label>
+        <label>Pincode<input disabled name="address_pincode" inputmode="numeric" pattern="[0-9]{6}" placeholder="6 digits"></label>
+        <label>City<input disabled name="address_city" placeholder="e.g. Tirupati"></label>
       </div>
       <input type="hidden" name="address">
     </div>
     <label>Notes or custom requests<textarea name="notes" rows="4"
-        placeholder="Flavor, inscription, allergies, or occasion details"></textarea></label>
+        placeholder="Flavour, inscription, allergies, or occasion details"></textarea></label>
     <p class="form-error" id="form-error" role="alert"></p>
     <button class="button primary wide" type="submit">Place order</button>
     <p class="form-note">Your order is saved immediately. We will contact you to confirm availability, final custom-cake

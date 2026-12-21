@@ -4,35 +4,17 @@
 
 ---
 
-## Key Features
+## Storefront
 
-* **Customer Storefront Experience**:
-  * **Interactive Menu**: Browse baked goods categorized by biscuit, muffins, cookies, or cakes, with instant category filter buttons.
-  * **Persistent Cart**: Cookie-backed cart storage that preserves selections across visits.
-  * **Fluid Checkout**: Form validation with pickup vs. delivery selectors, request notes, and direct contact buttons.
-* **Bakery Owner Dashboard (`/owner`)**:
-  * **Active & Archived Queues**: Easy tracking of new, preparing, or completed orders.
-  * **Sales Analytics**: Real-time tracking of new orders, customer registrations, and total revenue.
-  * **Status Updates**: Manage workflow states (New, Confirmed, Preparing, Ready, Completed, Cancelled).
-  * **Cancelled Order Deletion**: Admin users can permanently delete cancelled orders. The system cleans up related items recursively (cascading database delete) and decrements the customer's order frequency count.
-  * **Menu & Item Manager**: Add or edit items, upload custom cake/brownie photos, adjust pricing, and toggle item availability.
-  * **Customer Directory**: Review customer order history, contact numbers, and activity logs.
-  * **Excel Reports**: One-click download of all archived order records as spreadsheets.
+The FastAPI app renders pages from `templates/`. Start the app to preview the current site. The root-level HTML files are legacy theme examples.
 
----
+- See four available bakes across different categories on the homepage.
+- Search the menu by name, category or description and save favourites with the heart button. Favourites and the cart stay in the browser’s local storage.
+- Use the custom cake planner to prepare a WhatsApp enquiry with the event date, servings and design. The customer sends the message in WhatsApp.
+- Submit pickup or delivery requests at checkout. Customers can type their delivery address or optionally use their location to help fill it in.
+- Manage the menu, orders and customer history in the owner dashboard and export archived orders to Excel.
 
-## Visual & Aesthetic Enhancements
-
-The storefront features a custom-designed visual layout built on modern, lightweight frontend principles:
-* **Premium Typography**: Loaded Google Fonts—*Cormorant Garamond* for editorial serif headings and *Plus Jakarta Sans* for clean, contemporary geometric body copy.
-* **Warm Bakery Color Palette**: Curated biscuit-cream backgrounds, cinnamon borders, deep espresso-chocolate text contrast, and rich velvet-berry active accents.
-* **Frosted-Glass Navigation**: A sticky header with glassmorphism (`backdrop-filter`) that remains visible during scroll events.
-* **Ken Burns Hero Animation**: A slow, immersive zoom-and-pan movement on the homepage hero image.
-* **Interactive Micro-animations**: Underline slider states for navigation links, gentle 3D lifts and image zoom on product cards, elastic pulses on cart counter updates, elastic slide-in toast alerts, and input focus rings.
-* **Form Shaking**: Form boundaries shake dynamically on checkout errors or invalid fields to provide clear user feedback.
-* **Mobile-First Responsiveness**: Utilizes modern fluid CSS grids (`repeat(auto-fill, minmax(min(280px, 100%), 1fr))`) to dynamically scale layout elements from 320px mobile screens up to 4K monitors without layout breakage.
-
----
+The customer pages use locally hosted Lato and Noto Serif Display fonts. Their licences are in `static/fonts/`. The two promotional cake images are AI-generated illustrations of the bakery theme. Product photos and prices come from the catalogue.
 
 ## Tech Stack
 
@@ -55,6 +37,7 @@ The storefront features a custom-designed visual layout built on modern, lightwe
 │   ├── home.html              # Customer homepage
 │   ├── menu.html              # Interactive menu catalog
 │   ├── cart.html              # Checkout form and cart items
+│   ├── contact.html           # Contact details and cake enquiries
 │   ├── order_success.html     # Post-purchase landing screen
 │   ├── owner_base.html        # Owner dashboard base layout
 │   ├── owner_login.html       # Owner sign-in page
@@ -63,9 +46,11 @@ The storefront features a custom-designed visual layout built on modern, lightwe
 │   └── owner_customers.html   # Customer database and seen-timestamps
 ├── static/                    # Publicly served static assets
 │   ├── css/
-│   │   └── app.css            # Site-wide responsive stylesheet
+│   │   ├── storefront.css     # Customer pages
+│   │   └── app.css            # Owner workspace
 │   ├── js/
-│   │   ├── cart.js            # Cart cookie storage & badges
+│   │   ├── cart.js            # Cart, favourites and mobile navigation
+│   │   ├── menu.js            # Search and category filters
 │   │   └── checkout.js        # Checkout payload handler
 │   ├── img/                   # Decorative textures and background sliders
 │   └── products/              # Seeded item photos
@@ -77,40 +62,26 @@ The storefront features a custom-designed visual layout built on modern, lightwe
 
 ## Installation & Setup
 
-### 1. Pre-requisites
-* Python 3.13+ installed on your system.
-
-### 2. Set Up Virtual Environment
-Navigate to the project root and activate a virtual environment:
-```bash
-# Create the environment (if not already done)
-python -m venv .venv
-
-# Activate on Mac/Linux
-source .venv/bin/activate
-
-# Activate on Windows
-.venv\Scripts\activate
-```
-
-### 3. Install Dependencies
-Install the required packages using the virtual environment's pip:
-```bash
-python -m pip install -r requirements.txt
-```
-
-*(Note: If building legacy dependencies, pip will use your virtual environment's compiler configurations natively).*
-
-### 4. Start the Application
-Start the Uvicorn development server:
+From the cloned repository folder on Linux or macOS, create a virtual environment and install the application dependencies. The project targets Python 3.13.
 
 ```bash
-# Run with code-reload enabled (ignoring virtualenv writes)
-uvicorn app:app --reload --reload-exclude ".venv/*"
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m uvicorn app:app --reload
 ```
 
-Once started, the application will be running locally at:
-**[http://127.0.0.1:8000](http://127.0.0.1:8000)**
+On Windows, use `py -m venv .venv` and replace `.venv/bin/python` with `.venv\Scripts\python.exe`.
+
+Open [the local storefront](http://127.0.0.1:8000). Press Ctrl+C in the terminal to stop the server. For subsequent previews, run just the Uvicorn command.
+
+### Tests
+
+```bash
+.venv/bin/python -m pip install pytest httpx
+.venv/bin/python -m pytest -q
+```
+
+Tests use a temporary database and disable order notifications.
 
 ---
 
@@ -119,7 +90,7 @@ Once started, the application will be running locally at:
 The administrative workspace is accessible at `/owner`.
 * **URL**: `http://127.0.0.1:8000/owner`
 * **Default Username**: `owner`
-* **Default Password**: `*******` *(configurable via the `.env` file)*
+* Set `ADMIN_PASSWORD` and `SESSION_SECRET` before the first startup of any public instance. For an existing owner account, use `python -m scripts.set_admin_password` to change the password.
 
 ---
 
@@ -169,6 +140,3 @@ To keep your storefront fast and warm:
 4. Set its value to your Render app URL (e.g. `https://buttermelow.onrender.com`).
 
 Once configured, GitHub will automatically ping your application on a regular schedule, preventing it from spinning down.
-
-
-# Balaji_Buttermelow_Bakery

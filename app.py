@@ -85,7 +85,13 @@ def menu_items(available_only=True):
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
-    items = menu_items(available_only=False)[:4]
+    # Give each category a spot before showing more from the same one.
+    available = sorted(menu_items(), key=lambda item: item["id"])
+    by_category = {}
+    for item in available:
+        by_category.setdefault(item["category"], item)
+    picks = list(by_category.values())[:4]
+    items = (picks + [item for item in available if item not in picks])[:4]
     return templates.TemplateResponse(
         request, "home.html", {"items": items, "page": "home"}
     )
